@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { exportAll, importAll } from '../lib/db'
 import { useToast } from './Toast'
+import { Icon } from './Icons'
 
 export default function SettingsPage() {
   const toast = useToast()
@@ -46,10 +47,18 @@ export default function SettingsPage() {
 
   return (
     <div className="page page-narrow">
-      <h1 className="page-title">设置</h1>
+      <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span className="subject-icon" style={{ width: 40, height: 40 }}>
+          <Icon name="settings" size={20} />
+        </span>
+        设置
+      </h1>
 
       <div className="card" style={{ marginBottom: 16 }}>
-        <h3 style={{ margin: '0 0 4px' }}>AI 服务</h3>
+        <h3 className="section-title" style={{ margin: '0 0 4px' }}>
+          <Icon name="wand" size={17} />
+          AI 服务
+        </h3>
         <p className="muted" style={{ fontSize: 13 }}>
           默认使用站点配置的公共 key。也可以填自己的 DeepSeek key（只存在本机浏览器，请求时发给后端
           转发，不经过任何第三方）。
@@ -79,7 +88,10 @@ export default function SettingsPage() {
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
-        <h3 style={{ margin: '0 0 4px' }}>数据管理</h3>
+        <h3 className="section-title" style={{ margin: '0 0 4px' }}>
+          <Icon name="file" size={17} />
+          数据管理
+        </h3>
         <p className="muted" style={{ fontSize: 13 }}>
           所有数据（科目、资料、题库、错题、计划）都存在本机浏览器里，不上传服务器。换电脑或清缓存前请先导出备份。
         </p>
@@ -115,7 +127,10 @@ export default function SettingsPage() {
       </div>
 
       <div className="card">
-        <h3 style={{ margin: '0 0 4px' }}>关于</h3>
+        <h3 className="section-title" style={{ margin: '0 0 4px' }}>
+          <Icon name="book" size={17} />
+          关于
+        </h3>
         <p className="muted" style={{ fontSize: 13, lineHeight: 1.8 }}>
           期末冲刺 · 上传资料 → AI 生成题库 → 答题练习 → 错题本/收藏 → 复习规划。
           <br />

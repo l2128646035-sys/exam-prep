@@ -8,8 +8,9 @@ import {
   listSubjects
 } from '../lib/db'
 import { parseFile, isSupported } from '../lib/parsers'
-import { generateQuestions, distributeTypes } from '../lib/questionBank'
+import { generateQuestions } from '../lib/questionBank'
 import { useToast } from './Toast'
+import { Icon } from './Icons'
 import { TYPE_LABEL, type MaterialChunk, type Question, type QuestionType, type QuizConfig, type Subject } from '../types'
 
 const ALL_TYPES: QuestionType[] = ['single', 'multiple', 'judge', 'fill', 'short']
@@ -35,13 +36,11 @@ export default function SubjectDetailPage({
   const [drag, setDrag] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // 生成题库
   const [genTypes, setGenTypes] = useState<QuestionType[]>(['single', 'multiple', 'judge'])
   const [genCount, setGenCount] = useState(20)
   const [generating, setGenerating] = useState(false)
   const [genProgress, setGenProgress] = useState<{ done: number; total: number } | null>(null)
 
-  // 开始练习配置
   const [showQuizConfig, setShowQuizConfig] = useState(false)
 
   async function refresh() {
@@ -151,21 +150,28 @@ export default function SubjectDetailPage({
 
   return (
     <div className="page">
-      <div className="row" style={{ marginBottom: 6 }}>
+      <div className="detail-head">
         <button className="btn btn-ghost btn-sm" onClick={onBack}>
-          ← 返回
+          <Icon name="back" size={15} />
+          返回
         </button>
-        <div className="spacer" style={{ flex: 1 }} />
-        {subject?.examDate && <span className="chip ghost">考试 {subject.examDate}</span>}
+        <h1 className="detail-title">
+          <span className="subject-icon">
+            <Icon name="book" size={18} />
+          </span>
+          {subject?.name || '科目'}
+        </h1>
+        <div style={{ flex: 1 }} />
+        {subject?.examDate && <span className="chip amber">考试 {subject.examDate}</span>}
         <button className="btn btn-ghost btn-sm" onClick={onGoPlan}>
+          <Icon name="calendar" size={15} />
           安排复习
         </button>
       </div>
-      <h1 className="page-title">{subject?.name || '科目'}</h1>
       <p className="page-sub">上传资料 → 生成题库 → 开始练习。生成一次后可反复练习，不用每次等 AI。</p>
 
       {/* 上传区 */}
-      <div className="card" style={{ marginBottom: 18 }}>
+      <div className="card upload-card" style={{ marginBottom: 18 }}>
         <div
           className={`dropzone ${drag ? 'drag' : ''}`}
           onClick={() => fileRef.current?.click()}
@@ -184,11 +190,19 @@ export default function SubjectDetailPage({
             '正在解析…'
           ) : (
             <>
-              <div style={{ fontSize: 28, marginBottom: 8 }}>⬆</div>
-              <div>
-                点击或拖入资料文件，<b>支持 PDF / Word(.docx) / PPT(.pptx) / txt / md</b>
+              <div className="dropzone-icon">
+                <Icon name="upload" size={24} />
               </div>
-              <div style={{ fontSize: 12, marginTop: 6 }}>
+              <div>
+                点击或拖入资料文件，<b>自动提取文字</b>
+              </div>
+              <div className="fmt-badges">
+                <span className="fmt-badge">PDF</span>
+                <span className="fmt-badge">Word .docx</span>
+                <span className="fmt-badge">PPT .pptx</span>
+                <span className="fmt-badge">txt / md</span>
+              </div>
+              <div style={{ fontSize: 12, marginTop: 10 }}>
                 扫描版 PDF 和手写笔记请用下面的「粘贴文本」
               </div>
             </>
@@ -206,7 +220,7 @@ export default function SubjectDetailPage({
           }}
         />
 
-        <label className="label" style={{ marginTop: 18 }}>
+        <label className="label" style={{ marginTop: 20 }}>
           或者直接粘贴文字（扫描件、手写笔记、网上资料都行）
         </label>
         <textarea
@@ -217,14 +231,18 @@ export default function SubjectDetailPage({
         />
         <div style={{ marginTop: 10 }}>
           <button className="btn btn-ghost btn-sm" onClick={handlePaste} disabled={!pasteText.trim()}>
+            <Icon name="plus" size={14} />
             添加为资料
           </button>
         </div>
 
         {materials.length > 0 && (
-          <div style={{ marginTop: 14 }}>
+          <div style={{ marginTop: 16 }}>
             {materials.map((m) => (
               <div className="list-item" key={m.id}>
+                <div className="subject-icon" style={{ width: 36, height: 36, borderRadius: 10 }}>
+                  <Icon name="file" size={16} />
+                </div>
                 <div className="grow">
                   <h4>{m.fileName}</h4>
                   <p>{m.text.length} 字符</p>
@@ -245,9 +263,12 @@ export default function SubjectDetailPage({
       </div>
 
       {/* 生成题库 */}
-      <div className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ margin: '0 0 4px' }}>生成题库</h3>
-        <p className="muted" style={{ fontSize: 13, margin: '0 0 12px' }}>
+      <div className="card gen-area" style={{ marginBottom: 18 }}>
+        <div className="section-title">
+          <Icon name="sparkles" size={17} />
+          生成题库
+        </div>
+        <p className="muted" style={{ fontSize: 13, margin: '0 0 4px' }}>
           选择题型和数量，AI 会基于资料出题并附解析。题量越大耗时越长。
         </p>
 
@@ -277,36 +298,41 @@ export default function SubjectDetailPage({
           ))}
         </div>
 
-        <div style={{ marginTop: 16 }} className="row">
+        <div className="gen-row">
           <button className="btn btn-primary" onClick={handleGenerate} disabled={generating || parsing}>
+            <Icon name="wand" size={15} />
             {generating ? '生成中…' : '开始生成'}
           </button>
           {genProgress && (
-            <span className="muted" style={{ fontSize: 13 }}>
-              {genProgress.done}/{genProgress.total}
-            </span>
+            <>
+              <div className="gen-progress">
+                <div style={{ width: `${(genProgress.done / Math.max(1, genProgress.total)) * 100}%` }} />
+              </div>
+              <span className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>
+                {genProgress.done}/{genProgress.total}
+              </span>
+            </>
           )}
         </div>
-        {genProgress && (
-          <div className="progress-bar" style={{ marginTop: 12 }}>
-            <div style={{ width: `${(genProgress.done / Math.max(1, genProgress.total)) * 100}%` }} />
-          </div>
-        )}
       </div>
 
       {/* 题库 */}
       <div className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ margin: '0 0 4px' }}>题库</h3>
+        <div className="section-title">
+          <Icon name="note" size={17} />
+          题库
+        </div>
         {hasQuestions ? (
           <>
-            <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>
-              共 {questions.length} 道：
+            <p className="muted" style={{ fontSize: 13, margin: '0 0 14px' }}>
+              共 <b style={{ color: 'var(--primary)' }}>{questions.length}</b> 道：
               {ALL_TYPES.filter((t) => typeCounts[t])
                 .map((t) => `${TYPE_LABEL[t]} ${typeCounts[t]}`)
                 .join(' / ')}
             </p>
             <button className="btn btn-primary" onClick={() => setShowQuizConfig(true)}>
-              开始练习 →
+              <Icon name="target" size={16} />
+              开始练习
             </button>
           </>
         ) : (
@@ -316,7 +342,6 @@ export default function SubjectDetailPage({
         )}
       </div>
 
-      {/* 练习配置弹窗 */}
       {showQuizConfig && (
         <QuizConfigModal
           available={typeCounts}
@@ -324,7 +349,7 @@ export default function SubjectDetailPage({
           onClose={() => setShowQuizConfig(false)}
           onStart={(config) => {
             setShowQuizConfig(false)
-            onStartQuiz(config)
+            onStartQuiz({ ...config, subjectId })
           }}
         />
       )}
@@ -360,7 +385,10 @@ function QuizConfigModal({
   return (
     <div className="modal-mask" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>练习设置</h3>
+        <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Icon name="target" size={18} />
+          练习设置
+        </h3>
         <label className="label">题型（只显示题库里有的）</label>
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {typesWithData.map((t) => (
@@ -410,8 +438,9 @@ function QuizConfigModal({
           ))}
         </div>
 
-        <div className="row" style={{ marginTop: 22 }}>
+        <div className="row" style={{ marginTop: 24 }}>
           <button className="btn btn-primary" onClick={() => onStart({ subjectId: '', types, count, durationMin: duration, questionsPerScreen: perScreen })}>
+            <Icon name="flame" size={15} />
             开始答题
           </button>
           <button className="btn btn-ghost" onClick={onClose}>

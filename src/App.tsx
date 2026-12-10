@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ToastProvider } from './components/Toast'
+import { Icon } from './components/Icons'
 import SubjectsPage from './components/SubjectsPage'
 import SubjectDetailPage from './components/SubjectDetailPage'
 import QuizPage from './components/QuizPage'
@@ -17,10 +18,10 @@ export type Route =
   | { page: 'settings' }
 
 const NAV = [
-  { key: 'subjects', label: '科目' },
-  { key: 'wrong', label: '错题本' },
-  { key: 'plan', label: '复习计划' },
-  { key: 'settings', label: '设置' }
+  { key: 'subjects', label: '科目', icon: 'book' },
+  { key: 'wrong', label: '错题本', icon: 'star' },
+  { key: 'plan', label: '复习计划', icon: 'calendar' },
+  { key: 'settings', label: '设置', icon: 'settings' }
 ] as const
 
 export default function App() {
@@ -33,7 +34,12 @@ export default function App() {
     <ToastProvider>
       <div className="app">
         <nav className="nav">
-          <span className="logo">期末冲刺</span>
+          <span className="logo">
+            <span className="logo-mark">
+              <Icon name="sparkles" size={17} />
+            </span>
+            期末冲刺
+          </span>
           <div className="spacer" />
           {NAV.map((n) => (
             <button
@@ -41,6 +47,7 @@ export default function App() {
               className={`nav-btn ${activeNav === n.key ? 'active' : ''}`}
               onClick={() => setRoute({ page: n.key } as Route)}
             >
+              <Icon name={n.icon} />
               {n.label}
             </button>
           ))}

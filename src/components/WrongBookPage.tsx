@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { listWrong, unmarkWrong, getQuestion, listSubjects } from '../lib/db'
 import { TYPE_LABEL, type Question, type Subject } from '../types'
+import { Icon } from './Icons'
 
 interface WrongRow {
   q: Question
@@ -51,7 +52,12 @@ export default function WrongBookPage() {
 
   return (
     <div className="page page-narrow">
-      <h1 className="page-title">错题本</h1>
+      <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span className="subject-icon" style={{ width: 40, height: 40 }}>
+          <Icon name="star" size={20} />
+        </span>
+        错题本
+      </h1>
       <p className="page-sub">
         答错的题会自动收进来。点开可以看正确答案和解析，掌握后可移除。
       </p>
@@ -59,7 +65,10 @@ export default function WrongBookPage() {
       {loading ? (
         <div className="empty">加载中…</div>
       ) : rows.length === 0 ? (
-        <div className="empty">还没有错题。答错的题会自动出现在这里。</div>
+        <div className="empty">
+          <Icon name="empty" size={34} />
+          <p>还没有错题。答错的题会自动出现在这里。</p>
+        </div>
       ) : (
         [...groups.entries()].map(([sid, list]) => (
           <div className="card" style={{ marginBottom: 16 }} key={sid}>

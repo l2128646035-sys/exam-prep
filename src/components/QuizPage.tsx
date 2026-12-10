@@ -4,9 +4,11 @@ import {
   saveSession,
   markWrong,
   toggleFav,
-  listFavs
+  listFavs,
+  listSubjects
 } from '../lib/db'
 import { useToast } from './Toast'
+import { Icon, ProgressRing } from './Icons'
 import { TYPE_LABEL, type Question, type QuizConfig, type QuizSession } from '../types'
 
 interface Props {
@@ -37,10 +39,6 @@ function isCorrectAnswer(q: Question, userAnswer: string): boolean {
   return norm(userAnswer) === norm(q.answer)
 }
 
-function normText(s: string) {
-  return s.replace(/\s+/g, '').toLowerCase()
-}
-
 function fmtTime(sec: number) {
   const m = Math.floor(sec / 60)
   const s = sec % 60
@@ -61,6 +59,7 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
   const [pageIndex, setPageIndex] = useState(0)
   const [timeLeft, setTimeLeft] = useState(config.durationMin * 60)
   const [finished, setFinished] = useState(false)
+  const [subjectName, setSubjectName] = useState('')
 
   const startedAt = useRef(Date.now())
   const finishRef = useRef<() => void>(() => {})
@@ -70,6 +69,9 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
   useEffect(() => {
     let alive = true
     ;(async () => {
+      const subs = await listSubjects()
+      const s = subs.find((x) => x.id === subjectId)
+      if (alive && s) setSubjectName(s.name)
       const all = await listQuestions(subjectId)
       const filtered = all.filter((q) => config.types.includes(q.type))
       const picked = shuffle(filtered).slice(0, config.count)
@@ -100,7 +102,6 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
     [questions, pageIndex, per]
   )
 
-  // 当前活动题（第一个未揭晓的）
   const activeQ = useMemo(() => pageQuestions.find((q) => !revealed[q.id]), [pageQuestions, revealed])
 
   const pageAllRevealed = pageQuestions.length > 0 && pageQuestions.every((q) => revealed[q.id])
@@ -113,10 +114,7 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
   function reveal(q: Question) {
     const ans = answers[q.id] || ''
     setRevealed((prev) => ({ ...prev, [q.id]: true }))
-    if (q.type === 'short') {
-      // 简答由用户自评
-      return
-    }
+    if (q.type === 'short') return
     const ok = isCorrectAnswer(q, ans)
     setCorrect((prev) => ({ ...prev, [q.id]: ok }))
   }
@@ -134,7 +132,6 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
 
   const finish = useCallback(() => {
     setFinished(true)
-    setTimeLeft((t) => t)
     const session: QuizSession = {
       id: crypto.randomUUID(),
       subjectId,
@@ -146,10 +143,8 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
       finishedAt: Date.now()
     }
     saveSession(session).catch(() => {})
-    // 错题自动入错题本
     for (const q of questions) {
-      const ans = answers[q.id]
-      if (ans && revealed[q.id] && correct[q.id] === false) {
+      if (answers[q.id] && revealed[q.id] && correct[q.id] === false) {
         markWrong(q.id, subjectId).catch(() => {})
       }
     }
@@ -232,10 +227,13 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
 
   // ---------- 结果页 ----------
   if (finished) {
-    const judged = questions.filter((q) => revealed[q.id] && correct[q.id] !== undefined)
-    const okCount = judged.filter((q) => correct[q.id]).length
+    const okCount = questions.filter((q) => revealed[q.id] && correct[q.id]).length
     const pct = total ? Math.round((okCount / total) * 100) : 0
     const wrongQs = questions.filter((q) => revealed[q.id] && !correct[q.id])
+
+    let title = '继续加油'
+    if (pct >= 85) title = '太强了！基本全对'
+    else if (pct >= 60) title = '不错，再巩固一下'
 
     return (
       <div className="page page-narrow">
@@ -248,6 +246,7 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
               </div>
             </div>
           </div>
+          <h2 className="result-title">{title}</h2>
           <div className="stat-row">
             <div className="stat">
               <b>{total}</b>
@@ -266,11 +265,9 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
               <span>用时</span>
             </div>
           </div>
-          <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
-            <button
-              className="btn btn-primary"
-              onClick={() => onRestart({ ...config })}
-            >
+          <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
+            <button className="btn btn-primary" onClick={() => onRestart({ ...config })}>
+              <Icon name="flame" size={15} />
               再练一组
             </button>
             <button className="btn btn-ghost" onClick={onExit}>
@@ -281,9 +278,12 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
 
         {wrongQs.length > 0 && (
           <div className="card" style={{ marginTop: 16 }}>
-            <h3 style={{ margin: '0 0 10px' }}>错题（已自动加入错题本）</h3>
+            <div className="section-title">
+              <Icon name="star" size={16} />
+              错题（已自动加入错题本）
+            </div>
             {wrongQs.map((q) => (
-              <div key={q.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
+              <div key={q.id} className="wrong-item">
                 <div className="q-type-tag">{TYPE_LABEL[q.type]}</div>
                 <p style={{ margin: '0 0 6px', fontSize: 14, whiteSpace: 'pre-wrap' }}>{q.stem}</p>
                 <p className="muted" style={{ margin: 0, fontSize: 13 }}>
@@ -303,22 +303,35 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
   }
 
   // ---------- 答题中 ----------
+  const pct = (answeredCount / Math.max(1, total)) * 100
+
   return (
     <div className="quiz-shell">
       <div className="quiz-top">
         <button className="btn btn-ghost btn-sm" onClick={onExit}>
-          ← 退出
+          <Icon name="back" size={15} />
+          退出
         </button>
-        <div className="progress-bar">
-          <div style={{ width: `${(answeredCount / Math.max(1, total)) * 100}%` }} />
+        <span className="quiz-subject">
+          <Icon name="book" size={15} />
+          {subjectName || '练习'}
+        </span>
+        <div className="quiz-progress-wrap">
+          <ProgressRing pct={pct} size={30} stroke={3.5} />
+          <span className="quiz-progress-label">
+            {answeredCount}/{total}
+          </span>
         </div>
-        <span className={`quiz-timer ${timeLeft <= 60 ? 'warn' : ''}`}>{fmtTime(timeLeft)}</span>
+        <span className={`quiz-timer ${timeLeft <= 60 ? 'warn' : ''}`}>
+          <Icon name="timer" size={15} />
+          {fmtTime(timeLeft)}
+        </span>
       </div>
 
       {loading ? (
         <div className="empty">正在选题…</div>
       ) : (
-        <div key={pageIndex} style={{ animation: 'slideIn 0.28s ease' }}>
+        <div key={pageIndex} style={{ animation: 'slideIn 0.3s cubic-bezier(0.22,0.8,0.36,1)' }}>
           {pageQuestions.map((q) => {
             const idx = questions.indexOf(q) + 1
             const isRevealed = revealed[q.id]
@@ -406,26 +419,30 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
                   />
                 )}
 
-                {/* 操作区 */}
                 {!isRevealed ? (
                   <div className="quiz-actions">
-                    <button
-                      className="btn btn-primary"
-                      disabled={!ans.trim()}
-                      onClick={() => reveal(q)}
-                    >
+                    <button className="btn btn-primary" disabled={!ans.trim()} onClick={() => reveal(q)}>
+                      <Icon name="check" size={15} />
                       确认作答
                     </button>
                   </div>
                 ) : (
                   <>
                     <div className="analysis">
-                      <div className={`verdict ${correct[q.id] ? 'ok' : q.type === 'short' && !selfGraded[q.id] ? '' : 'bad'}`}>
-                        {q.type === 'short' && !selfGraded[q.id]
-                          ? '请对照解析自评'
-                          : correct[q.id]
-                            ? '✓ 回答正确'
-                            : '✗ 回答错误'}
+                      <div
+                        className={`verdict ${
+                          correct[q.id] ? 'ok' : q.type === 'short' && !selfGraded[q.id] ? '' : 'bad'
+                        }`}
+                      >
+                        {q.type === 'short' && !selfGraded[q.id] ? (
+                          '请对照解析自评'
+                        ) : correct[q.id] ? (
+                          <>
+                            <Icon name="check" size={16} /> 回答正确
+                          </>
+                        ) : (
+                          <>✗ 回答错误</>
+                        )}
                       </div>
                       <p>
                         <b>正确答案：</b>
@@ -437,9 +454,7 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
                           {q.analysis}
                         </p>
                       )}
-                      {q.knowledgePoint && (
-                        <p className="kp">知识点：{q.knowledgePoint}</p>
-                      )}
+                      {q.knowledgePoint && <p className="kp">知识点：{q.knowledgePoint}</p>}
                     </div>
 
                     {q.type === 'short' && !selfGraded[q.id] && (
@@ -455,7 +470,8 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
 
                     <div className="q-tools">
                       <button className={`icon-btn ${favs[q.id] ? 'on' : ''}`} onClick={() => handleFav(q)}>
-                        {favs[q.id] ? '★ 已收藏' : '☆ 收藏'}
+                        <Icon name="star" size={15} />
+                        {favs[q.id] ? '已收藏' : '收藏'}
                       </button>
                     </div>
                   </>
@@ -464,16 +480,17 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
             )
           })}
 
-          {/* 翻页按钮 */}
           {pageAllRevealed && (
             <div className="quiz-actions" style={{ justifyContent: 'flex-end' }}>
               {isLastPage ? (
                 <button className="btn btn-primary" onClick={doFinish}>
+                  <Icon name="target" size={15} />
                   交卷
                 </button>
               ) : (
                 <button className="btn btn-primary" onClick={nextPage}>
-                  下一组 →
+                  下一组
+                  <Icon name="chevron" size={15} />
                 </button>
               )}
             </div>
@@ -482,9 +499,7 @@ export default function QuizPage({ subjectId, config, onExit, onRestart }: Props
       )}
 
       <div className="kbd-hint">
-        {per === 1
-          ? '键盘：1-4 选项 · Enter 确认/下一题'
-          : '键盘：Enter 确认 · 答完两题后翻页'}
+        {per === 1 ? '键盘：1-4 选项 · Enter 确认/下一题' : '键盘：Enter 确认 · 答完两题后翻页'}
       </div>
     </div>
   )

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { listSubjects, savePlan, listPlans } from '../lib/db'
 import { buildPlan, todaySlots } from '../lib/studyPlan'
 import { useToast } from './Toast'
+import { Icon } from './Icons'
 import type { ScheduleSlot, StudyPlan, Subject } from '../types'
 
 interface ItemRow {
@@ -97,7 +98,12 @@ export default function PlanPage() {
 
   return (
     <div className="page page-narrow">
-      <h1 className="page-title">复习计划</h1>
+      <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span className="subject-icon" style={{ width: 40, height: 40 }}>
+          <Icon name="calendar" size={20} />
+        </span>
+        复习计划
+      </h1>
       <p className="page-sub">
         填上几门课和考试日期，生成每天的任务安排。考试越近的科目排得越靠前。
       </p>
@@ -179,10 +185,12 @@ export default function PlanPage() {
 
         <div className="row" style={{ marginTop: 18 }}>
           <button className="btn btn-primary" onClick={handleGenerate}>
+            <Icon name="calendar" size={15} />
             生成规划
           </button>
           <button className="btn btn-ghost" onClick={enableNotify}>
-            {notifOn ? '通知已开启 ✓' : '开启桌面通知'}
+            {notifOn ? <Icon name="check" size={15} /> : <Icon name="timer" size={15} />}
+            {notifOn ? '通知已开启' : '开启桌面通知'}
           </button>
         </div>
       </div>
@@ -193,6 +201,7 @@ export default function PlanPage() {
             <h3 style={{ margin: 0 }}>规划结果</h3>
             <div style={{ flex: 1 }} />
             <button className="btn btn-primary btn-sm" onClick={handleSave}>
+              <Icon name="check" size={14} />
               保存规划
             </button>
           </div>
