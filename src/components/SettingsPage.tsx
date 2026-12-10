@@ -132,7 +132,7 @@ export default function SettingsPage() {
           关于
         </h3>
         <p className="muted" style={{ fontSize: 13, lineHeight: 1.8 }}>
-          期末冲刺 · 上传资料 → AI 生成题库 → 答题练习 → 错题本/收藏 → 复习规划。
+          期末冲刺 v0.2 · 上传资料 → AI 生成题库 → 答题练习 → 错题本/收藏 → 复习规划。
           <br />
           键盘操作：数字键选选项，Enter 确认/翻页，答完可收藏题目、错题自动进错题本。
           <br />
