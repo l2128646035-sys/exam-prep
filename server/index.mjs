@@ -55,13 +55,19 @@ app.post('/api/ai/chat', async (req, reply) => {
   const { messages, json = false, temperature = 0.7, stream = false } = body
 
   const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip
-  const limit = checkLimit(ip)
-  if (!limit.allowed) {
-    return reply.code(429).send({ error: `今日 AI 次数已用完（${DAILY_LIMIT} 次/天），请明天再试` })
+
+  // 用户自带的 key（设置页填的）优先，用他们的额度；没有才走服务端公共 key 并限流
+  const userKey = String(req.headers['x-user-api-key'] || '').trim()
+  let key = userKey || AI_KEY
+  if (!userKey) {
+    const limit = checkLimit(ip)
+    if (!limit.allowed) {
+      return reply.code(429).send({ error: `今日 AI 次数已用完（${DAILY_LIMIT} 次/天），请明天再试` })
+    }
   }
 
-  if (!AI_KEY) {
-    return reply.code(503).send({ error: '服务端未配置 AI key（DEEPSEEK_API_KEY）' })
+  if (!key) {
+    return reply.code(503).send({ error: '服务端未配置公共 AI key，请在「设置」页填写你自己的 API key（DeepSeek 官方领取）' })
   }
   if (!Array.isArray(messages) || messages.length === 0) {
     return reply.code(400).send({ error: 'messages 不能为空' })
@@ -81,7 +87,7 @@ app.post('/api/ai/chat', async (req, reply) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${AI_KEY}`
+        Authorization: `Bearer ${key}`
       },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(180_000)

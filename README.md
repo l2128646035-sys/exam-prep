@@ -28,18 +28,24 @@ pnpm start        # 默认 8787 端口，同时托管前端页面
 
 ## 给同学用：部署到 Render（免费）
 
-1. 把本目录推到 GitHub 仓库
-2. Render → New → Web Service → 连接该仓库
+1. 把本目录推到 GitHub 仓库（本项目已推好）
+2. Render → New → Web Service → 选仓库（或用 "Public Git repository" 填仓库地址）
 3. 设置：
-   - Build Command: `pnpm install && pnpm build`
-   - Start Command: `pnpm start`
-   - Environment Variables: `DEEPSEEK_API_KEY=sk-xxx`（必填）
+   - Build Command: `npm install && npm run build`
+   - Start Command: `npm start`
+   - **Environment Variables 不配 DEEPSEEK_API_KEY**（公共 key 不给别人用，见下方说明）
 4. 免费层 15 分钟无访问会休眠，冷启动约 30~60 秒，可以接受
 
-说明：
-- **AI key 只放在服务端环境变量里**，前端拿不到，同学打开你的链接就能用，不用每个人自己配 key。
-- 每次 AI 调用都有成本（DeepSeek 很便宜，¥1/百万 token 级别）。默认每 IP 每天 200 次上限，可在环境变量 `DAILY_LIMIT` 调整。
-- 数据（科目/资料/题库/错题/计划）全部存在**每个用户自己的浏览器 IndexedDB** 里，不上传服务器，服务器重启/休眠不丢数据；换电脑或清缓存前用「设置 → 导出全部数据」备份。
+### 同学怎么用（自备 key）
+
+- 打开站点 → 设置页 → 填入自己的 DeepSeek API key（platform.deepseek.com 注册领取）→ 保存
+- key 只保存在每个人自己的浏览器里，请求时经你的服务器转发给 DeepSeek，不经过任何第三方
+- 用公共 key 的回答：服务器端不配 key，所有人必须自备 key，零成本、零盗刷
+
+### 说明
+
+- **AI key 不放在服务端**：前端拿不到任何 key，谁用谁自备，你不需要为别人付 token 费
+- 数据（科目/资料/题库/错题/计划）全部存在**每个用户自己的浏览器 IndexedDB** 里，不上传服务器，服务器重启/休眠不丢数据；换电脑或清缓存前用「设置 → 导出全部数据」备份
 
 ## 功能清单
 
